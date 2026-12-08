@@ -2,7 +2,7 @@
 BootGBX
 </h1>
 <p align="center">
-Run Gameboy roms from a pendrive. Plug-and-Play.
+Run Gameboy ROMs from a pendrive. Plug-and-Play.
 </p>
   
 Arch-based bootable USB launcher. This ISO customizes Archiso's official `baseline` profile, boots on x86-64 BIOS/UEFI systems, autologs into a raw TTY, and starts a launcher inside Cage. Games open in fullscreen SDL mGBA. 
