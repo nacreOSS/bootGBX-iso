@@ -1,10 +1,16 @@
-# BootGBX ISO
-
-Arch-based bootable USB image for the `bootGBX-gui` launcher. This ISO customizes Archiso's official `baseline` profile, boots on x86-64 BIOS/UEFI systems, autologs into a raw TTY, and starts the pixel-art launcher inside Cage. Games open in fullscreen SDL mGBA. The launcher tracks cumulative playtime per game and stores it alongside the game save metadata on the writable data partition.
+<h1 align="center">
+BootGBX
+</h1>
+<p align="center">
+Run Gameboy roms from a pendrive. Plug-and-Play.
+</p>
+  
+Arch-based bootable USB launcher. This ISO customizes Archiso's official `baseline` profile, boots on x86-64 BIOS/UEFI systems, autologs into a raw TTY, and starts a launcher inside Cage. Games open in fullscreen SDL mGBA. 
+The launcher also tracks cumulative playtime per game and stores it alongside the game save metadata on the writable data partition.
 
 ## Build
 
-The build uses Docker so the host does not need Archiso or root-level package changes. The script recompiles the sibling GUI with the host Rust toolchain, assembles the ISO in an Arch container, and writes output to `iso/build/out/`. It retains downloaded packages in `iso/cache/pacman/` and caches the Archiso builder image for later builds. The live filesystem uses fast LZ4 compression to reduce image build time; this can make the ISO larger than an LZMA build.
+The build uses Docker so the host does not need ArchISO or root-level package changes. The script recompiles the sibling GUI with the host Rust toolchain, assembles the ISO in an Arch container, and writes output to `iso/build/out/`.
 
 ```sh
 ./iso/build-iso.sh
@@ -36,11 +42,10 @@ The boot entry passes `cow_label=BOOTGBX-DATA` to Archiso and gives each ISO bui
 
 ## Current image contents
 
-- Arch Linux kernel and Archiso boot support for BIOS and UEFI.
-- `cage` hosts the fullscreen `bootGBX-gui` launcher and mGBA as Wayland clients.
+- Arch Linux kernel and ArchISO boot support for BIOS and UEFI.
+- `cage` hosts the fullscreen [bootGBX launcher](https://github.com/nacreoss/bootGBX-gui) and mGBA as Wayland clients.
 - A lightweight input listener sends `SIGTERM` to mGBA when Escape is pressed; it does not grab the key, and SDL turns the signal into a normal quit event.
 - `mgba-sdl` (provides the `mgba` executable), libdrm, Mesa Intel/AMD graphics drivers, ALSA utilities, and NetworkManager.
 - SDL uses its Wayland video backend for mGBA; ALSA handles guest audio.
-- `bootGBX-gui` installed at `/usr/local/bin/bootGBX-gui`; the library shows saves and cumulative playtime per game, with LT/RT triggers for page navigation.
 - A `bootgbx` live user autologged into tty1. Cage starts from that login session; if the GUI closes, tty1 autologs and starts it again.
-- No game ROMs are bundled.
+- No game ROMs are bundled, cuz piracy bad.
