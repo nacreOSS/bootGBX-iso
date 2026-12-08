@@ -1,0 +1,18 @@
+[Unit]
+Description=Exit mGBA when Escape is pressed
+After=systemd-udev-trigger.service
+
+[Service]
+Type=simple
+User=bootgbx
+Group=bootgbx
+SupplementaryGroups=input
+ExecStart=/usr/local/bin/bootgbx-escape-listener
+Restart=always
+RestartSec=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

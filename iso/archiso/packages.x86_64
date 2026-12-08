@@ -1,13 +1,16 @@
 base
+cage
 grub
 libdrm
 linux
 linux-firmware
+lua
 mgba-sdl
 mesa
 mkinitcpio
 mkinitcpio-archiso
 networkmanager
+procps-ng
 alsa-utils
 syslinux
 vulkan-intel
