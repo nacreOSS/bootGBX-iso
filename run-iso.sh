@@ -58,8 +58,18 @@ else
     CPU=max
 fi
 
+AUDIO_BACKEND="${BOOTGBX_AUDIO_BACKEND:-pipewire}"
+AUDIO_ARGS=(
+    -audiodev "$AUDIO_BACKEND,id=bootgbx-audio"
+    -device intel-hda
+    -device hda-duplex,audiodev=bootgbx-audio
+)
+QEMU_GPU="${BOOTGBX_QEMU_GPU:-virtio-vga}"
+
 echo "BootGBX ISO: $ISO_PATH"
 echo "Persistence disk: $DATA_DISK ($DATA_LABEL)"
+echo "Audio backend: $AUDIO_BACKEND"
+echo "QEMU GPU: $QEMU_GPU"
 exec qemu-system-x86_64 \
     -name BootGBX \
     -machine "q35,accel=$ACCEL" \
@@ -69,7 +79,8 @@ exec qemu-system-x86_64 \
     -cdrom "$ISO_PATH" \
     -drive "file=$DATA_DISK,format=raw,if=virtio" \
     -boot order=d \
-    -vga virtio \
+    -device "$QEMU_GPU" \
     -display "${BOOTGBX_DISPLAY:-gtk,gl=off}" \
     -nic user,model=virtio-net-pci \
+    "${AUDIO_ARGS[@]}" \
     "$@"
