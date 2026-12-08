@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-TUI_DIR="${BOOTGBX_TUI_DIR:-$ROOT_DIR/../../rust/bootGBX-tui}"
+GUI_DIR="${BOOTGBX_GUI_DIR:-$ROOT_DIR/../../rust/bootGBX-gui}"
 BUILDER_IMAGE="${BOOTGBX_BUILDER_IMAGE:-bootgbx-archiso-builder:latest}"
 mkdir -p "$ROOT_DIR/iso/cache/pacman"
 
@@ -10,18 +10,18 @@ command -v docker >/dev/null || {
     echo "Docker is required to build the ISO." >&2
     exit 1
 }
-[[ -f "$TUI_DIR/Cargo.toml" ]] || {
-    echo "TUI source not found at $TUI_DIR. Set BOOTGBX_TUI_DIR to its checkout." >&2
+[[ -f "$GUI_DIR/Cargo.toml" ]] || {
+    echo "GUI source not found at $GUI_DIR. Set BOOTGBX_GUI_DIR to its checkout." >&2
     exit 1
 }
 
 # Recompile the launcher package for every ISO build while retaining dependency
 # artifacts. The build container only needs archiso, not a second Rust toolchain.
-cargo clean --manifest-path "$TUI_DIR/Cargo.toml" -p bootgbx-tui
-cargo build --release --locked --manifest-path "$TUI_DIR/Cargo.toml"
-TUI_BIN="$TUI_DIR/target/release/bootGBX-tui"
-[[ -x "$TUI_BIN" ]] || {
-    echo "Expected launcher binary not found at $TUI_BIN." >&2
+cargo clean --manifest-path "$GUI_DIR/Cargo.toml" -p bootgbx-gui
+cargo build --release --locked --manifest-path "$GUI_DIR/Cargo.toml"
+GUI_BIN="$GUI_DIR/target/release/bootGBX-gui"
+[[ -x "$GUI_BIN" ]] || {
+    echo "Expected launcher binary not found at $GUI_BIN." >&2
     exit 1
 }
 
@@ -37,7 +37,7 @@ docker run --rm --privileged \
     -e HOST_GID="$(id -g)" \
     -v "$ROOT_DIR:/work" \
     -v "$ROOT_DIR/iso/cache/pacman:/var/cache/pacman/pkg" \
-    -v "$TUI_BIN:/tmp/bootGBX-tui:ro" \
+    -v "$GUI_BIN:/tmp/bootGBX-gui:ro" \
     "$BUILDER_IMAGE" \
     bash -euo pipefail -c '
         profile=/work/iso/build/profile
@@ -55,8 +55,8 @@ docker run --rm --privileged \
                 sed -i "s|archisobasedir=%INSTALL_DIR%|archisobasedir=%INSTALL_DIR% cow_label=BOOTGBX-DATA cow_directory=bootgbx-%ARCHISO_UUID%/%ARCH%|g" "$boot_config"
             fi
         done
-        install -D -m 0755 /tmp/bootGBX-tui \
-            "$profile/airootfs/usr/local/bin/bootGBX-tui"
+        install -D -m 0755 /tmp/bootGBX-gui \
+            "$profile/airootfs/usr/local/bin/bootGBX-gui"
         gcc -O2 -Wall -Wextra -Werror \
             "$profile/airootfs/usr/local/src/bootgbx-escape-listener.c" \
             -o "$profile/airootfs/usr/local/bin/bootgbx-escape-listener"
@@ -81,7 +81,7 @@ docker run --rm --privileged \
         fi
 
         # Archiso normalizes custom rootfs file modes unless they are listed here.
-        sed -i "/^file_permissions=(/a\\  [\\\"/usr/local/bin/bootGBX-tui\\\"]=\\\"0:0:755\\\"\\n  [\\\"/usr/local/bin/bootgbx-escape-listener\\\"]=\\\"0:0:755\\\"" "$profiledef"
+        sed -i "/^file_permissions=(/a\\  [\\\"/usr/local/bin/bootGBX-gui\\\"]=\\\"0:0:755\\\"\\n  [\\\"/usr/local/bin/bootgbx-escape-listener\\\"]=\\\"0:0:755\\\"" "$profiledef"
 
         rm -rf /work/iso/build/out /work/iso/build/work
         mkdir -p /work/iso/build/out /work/iso/build/work
