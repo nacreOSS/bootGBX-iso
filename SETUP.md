@@ -93,6 +93,8 @@ sudo umount /mnt/bootgbx-data
 
 Use your computer's boot menu to select the USB drive. BootGBX starts the controller, mouse, and keyboard friendly GUI automatically inside Cage on tty1. The library scans `bootgbx-data/games/`; saves and per-game playtime are stored under `bootgbx-data/saves/` and persist on the USB between boots. Playtime is checkpointed while a game runs and saved again when it closes.
 
+Use the controller's left/right triggers to move between library pages; Page Up/Down does the same on a keyboard.
+
 When a game is running, press Escape or hold the controller’s Start + Select buttons to close mGBA and return to the launcher.
 
 ## Add games later

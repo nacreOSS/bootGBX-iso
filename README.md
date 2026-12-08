@@ -41,6 +41,6 @@ The boot entry passes `cow_label=BOOTGBX-DATA` to Archiso and gives each ISO bui
 - A lightweight input listener sends `SIGTERM` to mGBA when Escape is pressed; it does not grab the key, and SDL turns the signal into a normal quit event.
 - `mgba-sdl` (provides the `mgba` executable), libdrm, Mesa Intel/AMD graphics drivers, ALSA utilities, and NetworkManager.
 - SDL uses its Wayland video backend for mGBA; ALSA handles guest audio.
-- `bootGBX-gui` installed at `/usr/local/bin/bootGBX-gui`; the library shows saves and cumulative playtime per game.
+- `bootGBX-gui` installed at `/usr/local/bin/bootGBX-gui`; the library shows saves and cumulative playtime per game, with LT/RT triggers for page navigation.
 - A `bootgbx` live user autologged into tty1. Cage starts from that login session; if the GUI closes, tty1 autologs and starts it again.
 - No game ROMs are bundled.
