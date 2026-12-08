@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+TUI_DIR="${BOOTGBX_TUI_DIR:-$ROOT_DIR/../../rust/bootGBX-tui}"
+mkdir -p "$ROOT_DIR/iso/cache/pacman"
+
+command -v docker >/dev/null || {
+    echo "Docker is required to build the ISO." >&2
+    exit 1
+}
+[[ -f "$TUI_DIR/Cargo.toml" ]] || {
+    echo "TUI source not found at $TUI_DIR. Set BOOTGBX_TUI_DIR to its checkout." >&2
+    exit 1
+}
+
+# Recompile the launcher package for every ISO build while retaining dependency
+# artifacts. The build container only needs archiso, not a second Rust toolchain.
+cargo clean --manifest-path "$TUI_DIR/Cargo.toml" -p bootgbx-tui
+cargo build --release --locked --manifest-path "$TUI_DIR/Cargo.toml"
+TUI_BIN="$TUI_DIR/target/release/bootGBX-tui"
+[[ -x "$TUI_BIN" ]] || {
+    echo "Expected launcher binary not found at $TUI_BIN." >&2
+    exit 1
+}
+
+docker run --rm --privileged \
+    -e HOST_UID="$(id -u)" \
+    -e HOST_GID="$(id -g)" \
+    -v "$ROOT_DIR:/work" \
+    -v "$ROOT_DIR/iso/cache/pacman:/var/cache/pacman/pkg" \
+    -v "$TUI_BIN:/tmp/bootGBX-tui:ro" \
+    archlinux:base-devel \
+    bash -euo pipefail -c '
+        pacman -Syu --noconfirm archiso grub
+
+        profile=/work/iso/build/profile
+        rm -rf "$profile"
+        mkdir -p "$profile"
+        cp -a /usr/share/archiso/configs/baseline/. "$profile/"
+        cp -a /work/iso/archiso/airootfs/. "$profile/airootfs/"
+        cp /work/iso/archiso/packages.x86_64 "$profile/packages.x86_64"
+        for boot_config in \
+            "$profile/grub/grub.cfg" \
+            "$profile/grub/loopback.cfg" \
+            "$profile/efiboot/loader/entries/01-archiso-linux.conf" \
+            "$profile/syslinux/syslinux-linux.cfg"; do
+            if [[ -f "$boot_config" ]]; then
+                sed -i "s|archisobasedir=%INSTALL_DIR%|archisobasedir=%INSTALL_DIR% cow_label=BOOTGBX-DATA|g" "$boot_config"
+            fi
+        done
+        install -D -m 0755 /tmp/bootGBX-tui \
+            "$profile/airootfs/usr/local/bin/bootGBX-tui"
+
+        profiledef="$profile/profiledef.sh"
+        sed -i \
+            -e "s|^iso_name=.*|iso_name=\"bootgbx\"|" \
+            -e "s|^iso_label=.*|iso_label=\"BOOTGBX\"|" \
+            -e "s|^iso_publisher=.*|iso_publisher=\"BootGBX\"|" \
+            -e "s|^iso_application=.*|iso_application=\"BootGBX live GBA system\"|" \
+            -e "s|^iso_version=.*|iso_version=\"$(date -u +%Y%m%d)\"|" \
+            "$profiledef"
+
+        if grep -q "^kernel_params_x86_64=" "$profiledef"; then
+            sed -i "s|^kernel_params_x86_64=.*|kernel_params_x86_64=\"cow_label=BOOTGBX-DATA\"|" "$profiledef"
+        else
+            sed -i "2i kernel_params_x86_64=\"cow_label=BOOTGBX-DATA\"" "$profiledef"
+        fi
+
+        # Archiso normalizes custom rootfs file modes unless they are listed here.
+        sed -i "/^file_permissions=(/a\\  [\\\"/usr/local/bin/bootGBX-tui\\\"]=\\\"0:0:755\\\"" "$profiledef"
+
+        rm -rf /work/iso/build/out /work/iso/build/work
+        mkdir -p /work/iso/build/out /work/iso/build/work
+        mkarchiso -w /work/iso/build/work -o /work/iso/build/out "$profile"
+        chown "$HOST_UID:$HOST_GID" /work/iso/build/out/*.iso
+        echo "BootGBX ISO created under /work/iso/build/out/"
+    '
