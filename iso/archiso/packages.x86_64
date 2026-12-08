@@ -1,0 +1,14 @@
+base
+grub
+libdrm
+linux
+linux-firmware
+mgba-sdl
+mesa
+mkinitcpio
+mkinitcpio-archiso
+networkmanager
+alsa-utils
+syslinux
+vulkan-intel
+vulkan-radeon
